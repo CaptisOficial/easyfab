@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/* Tokens oficiales Kawasaki 10.FAB */
+:root {
+  --kmx-lime: #69be28;
+  --kmx-lime-hover: #5ba722;
+  --kmx-lime-glow: rgba(105, 190, 40, 0.25);
+  --kmx-lime-tint: #f0fdf4;
+
+  --kmx-black-pure: #000000;
+  --kmx-carbon: #111111;
+  --kmx-card-dark: #18181b;
+  --kmx-border-dark: #27272a;
+
+  --kmx-white: #ffffff;
+  --kmx-gray-50: #f8fafc;
+  --kmx-gray-100: #f1f5f9;
+  --kmx-gray-300: #cbd5e1;
+  --kmx-gray-600: #475569;
+
+  --kmx-red-racing: #ed1c24;
+  --kmx-red-tint: #fef2f2;
+
+  --kmx-amber-warning: #f59e0b;
+  --kmx-amber-tint: #fffbeb;
+}
+
+@theme inline {
+  --color-surface: var(--kmx-white);
+  --color-kmx-lime: var(--kmx-lime);
+  --color-kmx-lime-hover: var(--kmx-lime-hover);
+  --color-kmx-lime-glow: var(--kmx-lime-glow);
+  --color-kmx-lime-tint: var(--kmx-lime-tint);
+  --color-kmx-black: var(--kmx-black-pure);
+  --color-kmx-carbon: var(--kmx-carbon);
+  --color-kmx-card-dark: var(--kmx-card-dark);
+  --color-kmx-border-dark: var(--kmx-border-dark);
+  --color-kmx-gray-50: var(--kmx-gray-50);
+  --color-kmx-gray-100: var(--kmx-gray-100);
+  --color-kmx-gray-300: var(--kmx-gray-300);
+  --color-kmx-gray-600: var(--kmx-gray-600);
+  --color-kmx-red: var(--kmx-red-racing);
+  --color-kmx-red-tint: var(--kmx-red-tint);
+  --color-kmx-amber: var(--kmx-amber-warning);
+  --color-kmx-amber-tint: var(--kmx-amber-tint);
+  --font-sans: Inter, "Segoe UI", -apple-system, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--kmx-gray-50);
+  color: var(--kmx-carbon);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn-primary {
+  background: var(--kmx-lime);
+  color: var(--kmx-black-pure);
+  font-weight: 700;
+  border-radius: 2px;
+  padding: 0.375rem 0.875rem;
+  font-size: 0.875rem;
+  transition: background 120ms, box-shadow 120ms;
+}
+
+.btn-primary:hover {
+  background: var(--kmx-lime-hover);
+  box-shadow: 0 0 0 4px var(--kmx-lime-glow);
+}
+
+.btn-primary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--kmx-lime-glow);
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--kmx-gray-300);
+  background: var(--kmx-white);
+  color: var(--kmx-carbon);
+  font-weight: 400;
+  border-radius: 2px;
+}
+
+.field textarea {
+  min-height: 5rem;
+  resize: vertical;
+}
+
+.field span {
+  font-weight: 400;
+  color: var(--kmx-gray-600);
+}
+
+.action {
+  border: 1px solid var(--kmx-gray-300);
+  padding: 0.5rem 0.8rem;
+  font-size: 0.875rem;
+  background: var(--kmx-white);
+  border-radius: 2px;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+fieldset:disabled {
+  opacity: 0.65;
+}
+
+:focus-visible {
+  outline: 2px solid var(--kmx-carbon);
+  outline-offset: 3px;
+}
+
+.work-heading {
+  border-left: 4px solid var(--kmx-lime);
+  padding: 0.5rem 1rem;
+}
+
+.work-card {
+  padding: 1.25rem;
+  border: 1px solid var(--kmx-gray-300);
+  border-top: 3px solid var(--kmx-carbon);
+  background: var(--kmx-white);
+}
+
+:root[data-theme="dark"] {
+  --kmx-white: #181c20;
+  --kmx-gray-50: #101316;
+  --kmx-gray-100: #242a30;
+  --kmx-gray-300: #596571;
+  --kmx-gray-600: #bac4cf;
+  --kmx-carbon: #f0f4f8;
+  --kmx-red-racing: #ff7b80;
+  color-scheme: dark;
+}
+
+:root[data-scale="large"] {
+  font-size: 19px;
+}

@@ -1,0 +1,271 @@
+{
+  "contract_version": "captis-strategy-v2",
+  "strategy_id": "strat-easyfab-web-v1",
+  "mission_id": "easyfab-web-001",
+  "topology": "dag_pipeline",
+  "max_concurrency": 2,
+  "execution_limits": {
+    "max_strategy_revisions": 3,
+    "max_total_duration_seconds": 1209600,
+    "max_total_tokens": 6000000
+  },
+  "read_only_interfaces": [
+    "mission_brief",
+    "mockup_reference",
+    "contracts_v1",
+    "rust_domain_source",
+    "api_catalog",
+    "acceptance_cases"
+  ],
+  "living_experts": [
+    {
+      "le_id": "le_s00_governance",
+      "role": "Architecture Governance Lead",
+      "goal": "produce updated architecture invariants and ADR approving the Web-only Next.js + PostgreSQL decision",
+      "artifact_type": "markdown",
+      "skills": ["captis-architecture-auditor", "captis-delivery-governance"],
+      "policies": ["no_silent_invariant_change", "update_source_and_link"],
+      "context_springs": ["docs/indice.md", "docs/architecture/invariantes-arquitectura.md", "docs/architecture/espacio-de-trabajo.md", "docs/architecture/auth.md"],
+      "depends_on": [],
+      "context_profile": "producer_v1",
+      "scope": {
+        "mission_slice": "REQ-09 documentation sources and ADR-001",
+        "writes": ["docs/architecture/**", "docs/product/planning/web-migration/07-gobernanza/adr/**"],
+        "inputs": ["mission_brief"],
+        "outputs": ["approved_invariants"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 7200, "idempotency_key": "easyfab-web-001:s00" }
+    },
+    {
+      "le_id": "le_s01_scaffold",
+      "role": "Next.js Platform Engineer",
+      "goal": "produce the Next.js App Router scaffold with Tailwind v4 Kawasaki tokens, TypeScript strict, Prisma and NextAuth dependencies, and test tooling",
+      "artifact_type": "typescript",
+      "skills": ["frontend-design", "modern-web-guidance", "captis-delivery-governance"],
+      "policies": ["no_product_logic", "standalone_output"],
+      "context_springs": ["src/index.css", "package.json"],
+      "depends_on": ["le_s00_governance"],
+      "context_profile": "producer_v1",
+      "scope": {
+        "mission_slice": "Project foundation, tokens, tooling, env validation",
+        "writes": ["web/package.json", "web/package-lock.json", "web/next.config.ts", "web/tsconfig.json", "web/vitest.config.ts", "web/postcss.config.mjs", "web/.env.example", "web/src/app/layout.tsx", "web/src/app/globals.css", "web/src/server/config.ts", "web/docker/**"],
+        "inputs": ["approved_invariants", "mockup_reference"],
+        "outputs": ["scaffold_contract"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 7200, "idempotency_key": "easyfab-web-001:s01" }
+    },
+    {
+      "le_id": "le_s02_data_model",
+      "role": "Database Architect (Prisma/PostgreSQL)",
+      "goal": "produce the Prisma schema and initial migration with field-level fidelity to contracts v1",
+      "artifact_type": "prisma",
+      "skills": ["captis-architecture-auditor"],
+      "policies": ["no_invented_fields", "single_storage_authority"],
+      "context_springs": ["docs/product/planning/web-migration/01-arquitectura/modelo-datos.md"],
+      "depends_on": ["le_s01_scaffold"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "Relational model for users, plant, projects, activities, results, parts, incidents, attachments",
+        "writes": ["web/prisma/**", "web/src/server/db/**"],
+        "inputs": ["scaffold_contract", "contracts_v1", "mission_brief"],
+        "outputs": ["schema_contract"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 10800, "idempotency_key": "easyfab-web-001:s02" }
+    },
+    {
+      "le_id": "le_s03_auth",
+      "role": "Authentication & Security Engineer",
+      "goal": "produce Argon2id/HMAC parity crypto, NextAuth v5 Credentials configuration, requireSession guard and user administration endpoints",
+      "artifact_type": "typescript",
+      "skills": ["captis-codex-security", "captis-architecture-auditor"],
+      "policies": ["golden_vector_parity", "no_secrets_in_client", "fail_closed"],
+      "context_springs": ["docs/product/planning/web-migration/01-arquitectura/auth-sesiones.md", "src-tauri/src/auth/**"],
+      "depends_on": ["le_s02_data_model"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "REQ-02, REQ-03 auth, sessions, RBAC guard, user directory",
+        "writes": ["web/src/auth.ts", "web/middleware.ts", "web/src/server/domain/auth/**", "web/src/server/http/**", "web/src/app/api/auth/**", "web/src/app/api/v1/auth/**", "web/src/app/api/v1/users/**", "web/tests/auth/**"],
+        "inputs": ["schema_contract", "rust_domain_source", "contracts_v1"],
+        "outputs": ["auth_contract"]
+      },
+      "execution_policy": { "max_attempts": 3, "timeout_seconds": 14400, "idempotency_key": "easyfab-web-001:s03" }
+    },
+    {
+      "le_id": "le_s04_ui_shell",
+      "role": "Frontend Engineer (Layouts & Shell)",
+      "goal": "produce auth and app layouts, AppShell, TopNav, AppSidebar, login pages, transport layer and shared UI primitives matching the approved mockup",
+      "artifact_type": "tsx",
+      "skills": ["frontend-design", "modern-web-guidance", "captis-cognitive-ergonomics-auditor"],
+      "policies": ["ui_never_authorizes", "mockup_fidelity"],
+      "context_springs": ["docs/product/planning/web-migration/02-ui/layouts-componentes.md", "docs/product/planning/web-migration/02-ui/revision-ergonomica.md", "src/components/**", "src/lib/**"],
+      "depends_on": ["le_s01_scaffold"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "REQ-10 shell, navigation, login UI, transport",
+        "writes": ["web/src/app/(auth)/**", "web/src/app/(app)/layout.tsx", "web/src/components/**", "web/src/lib/**", "web/tests/ui-shell/**"],
+        "inputs": ["scaffold_contract", "mockup_reference", "api_catalog"],
+        "outputs": ["ui_shell_contract"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 14400, "idempotency_key": "easyfab-web-001:s04" }
+    },
+    {
+      "le_id": "le_s05_core_domain",
+      "role": "Backend Domain Engineer (Core)",
+      "goal": "produce TypeScript ports of plant, preferences, incidents, projects, activities and attachment storage with their API routes",
+      "artifact_type": "typescript",
+      "skills": ["captis-architecture-auditor", "captis-codex-security"],
+      "policies": ["rust_tests_as_oracle", "optimistic_revision_409", "append_only_incidents"],
+      "context_springs": ["src-tauri/src/plant.rs", "src-tauri/src/preferences.rs", "src-tauri/src/incidents.rs", "src-tauri/src/projects/**", "src-tauri/src/activities.rs"],
+      "depends_on": ["le_s02_data_model", "le_s03_auth"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "REQ-05, REQ-07 core domain and attachments",
+        "writes": ["web/src/server/domain/plant/**", "web/src/server/domain/preferences/**", "web/src/server/domain/incidents/**", "web/src/server/domain/projects/**", "web/src/server/storage/**", "web/src/app/api/v1/plant/**", "web/src/app/api/v1/preferences/**", "web/src/app/api/v1/incidents/**", "web/src/app/api/v1/projects/**", "web/src/app/api/v1/attachments/**", "web/tests/core/**"],
+        "inputs": ["schema_contract", "auth_contract", "rust_domain_source", "contracts_v1"],
+        "outputs": ["core_api_contract"]
+      },
+      "execution_policy": { "max_attempts": 3, "timeout_seconds": 21600, "idempotency_key": "easyfab-web-001:s05" }
+    },
+    {
+      "le_id": "le_s06_results_domain",
+      "role": "Backend Domain Engineer (Results DoD & Parts)",
+      "goal": "produce TypeScript ports of project_results, results_store and parts_schedule with immutable revisions, conflict resolution, closure and parts import/export routes",
+      "artifact_type": "typescript",
+      "skills": ["captis-architecture-auditor"],
+      "policies": ["rust_tests_as_oracle", "continuation_epochs_required", "immutable_revisions"],
+      "context_springs": ["contracts/v1/project_results.md", "src-tauri/src/project_results.rs", "src-tauri/src/results_store.rs", "src-tauri/src/parts_schedule.rs"],
+      "depends_on": ["le_s05_core_domain"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "Results-oriented projects (DoD) and parts schedule",
+        "writes": ["web/src/server/domain/results/**", "web/src/server/domain/parts/**", "web/src/app/api/v1/results/**", "web/tests/results/**"],
+        "inputs": ["core_api_contract", "rust_domain_source", "contracts_v1"],
+        "outputs": ["results_api_contract"]
+      },
+      "execution_policy": { "max_attempts": 3, "timeout_seconds": 28800, "idempotency_key": "easyfab-web-001:s06" }
+    },
+    {
+      "le_id": "le_s07_reporting",
+      "role": "Reporting Engineer",
+      "goal": "produce the weekly snapshot and exceljs-based xlsx export replacing PowerShell and Excel COM",
+      "artifact_type": "typescript",
+      "skills": ["captis-architecture-auditor"],
+      "policies": ["no_os_processes", "template_fidelity"],
+      "context_springs": ["src-tauri/src/reporting.rs", "contracts/v1/reporting.md"],
+      "depends_on": ["le_s05_core_domain"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "REQ-06 weekly report",
+        "writes": ["web/src/server/reporting/**", "web/src/app/api/v1/reports/**", "web/resources/**", "web/tests/reporting/**"],
+        "inputs": ["core_api_contract", "rust_domain_source"],
+        "outputs": ["reporting_contract"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 10800, "idempotency_key": "easyfab-web-001:s07" }
+    },
+    {
+      "le_id": "le_s08_feature_pages",
+      "role": "Frontend Engineer (Feature Pages)",
+      "goal": "produce the dashboard, projects, project detail, incidents, settings and admin pages wired to the real API",
+      "artifact_type": "tsx",
+      "skills": ["frontend-design", "modern-web-guidance", "captis-cognitive-ergonomics-auditor", "captis-confidentiality-auditor"],
+      "policies": ["ui_never_authorizes", "mockup_fidelity", "no_internal_leaks_in_errors"],
+      "context_springs": ["src/features/**", "docs/product/planning/web-migration/02-ui/revision-ergonomica.md"],
+      "depends_on": ["le_s04_ui_shell", "le_s05_core_domain", "le_s06_results_domain", "le_s07_reporting"],
+      "context_profile": "integrator_v1",
+      "scope": {
+        "mission_slice": "REQ-01, REQ-10 feature pages",
+        "writes": ["web/src/app/(app)/page.tsx", "web/src/app/(app)/projects/**", "web/src/app/(app)/incidents/**", "web/src/app/(app)/settings/**", "web/src/app/(app)/admin/**", "web/src/features/**", "web/tests/features/**"],
+        "inputs": ["ui_shell_contract", "core_api_contract", "results_api_contract", "reporting_contract"],
+        "outputs": ["feature_pages_evidence"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 21600, "idempotency_key": "easyfab-web-001:s08" }
+    },
+    {
+      "le_id": "le_s09_migrator",
+      "role": "Data Migration Engineer",
+      "goal": "produce the read-only idempotent easy-fab/data to PostgreSQL migrator with parity report",
+      "artifact_type": "typescript",
+      "skills": ["captis-architecture-auditor", "captis-codex-security"],
+      "policies": ["source_read_only", "idempotent", "verify_signatures_before_insert"],
+      "context_springs": ["docs/architecture/espacio-de-trabajo.md", "contracts/v1/workspace.layout.json"],
+      "depends_on": ["le_s02_data_model", "le_s03_auth", "le_s06_results_domain"],
+      "context_profile": "specialist_v1",
+      "scope": {
+        "mission_slice": "REQ-08 data migration",
+        "writes": ["web/scripts/migrate/**", "web/tests/migration/**"],
+        "inputs": ["schema_contract", "auth_contract", "results_api_contract", "rust_domain_source"],
+        "outputs": ["migration_parity_report"]
+      },
+      "execution_policy": { "max_attempts": 3, "timeout_seconds": 14400, "idempotency_key": "easyfab-web-001:s09" }
+    },
+    {
+      "le_id": "le_s10_quality_gate",
+      "role": "Independent QA & Security Auditor",
+      "goal": "produce the Gate 0 evidence matrix for AC-01..AC-12 including security audit and end-to-end multi-user tests",
+      "artifact_type": "markdown",
+      "skills": ["captis-codex-security", "captis-delivery-governance", "captis-architecture-auditor"],
+      "policies": ["independent_evaluator", "evidence_per_case_id"],
+      "context_springs": ["docs/product/planning/web-migration/05-validacion/**"],
+      "depends_on": ["le_s08_feature_pages", "le_s09_migrator"],
+      "context_profile": "evidence_v1",
+      "scope": {
+        "mission_slice": "Gate 0 and security verification",
+        "writes": ["web/tests/e2e/**", "docs/product/planning/web-migration/05-validacion/evidencia/**"],
+        "inputs": ["feature_pages_evidence", "migration_parity_report", "acceptance_cases"],
+        "outputs": ["gate0_evidence"]
+      },
+      "execution_policy": { "max_attempts": 2, "timeout_seconds": 14400, "idempotency_key": "easyfab-web-001:s10" }
+    },
+    {
+      "le_id": "le_s11_cutover",
+      "role": "Release & Cutover Manager",
+      "goal": "produce the on-premise deployment package, cutover runbook and Go/No-Go record; desktop retirement only after explicit human approval",
+      "artifact_type": "markdown",
+      "skills": ["captis-delivery-governance"],
+      "policies": ["human_approval_required", "rollback_ready", "no_source_data_mutation"],
+      "context_springs": ["docs/product/planning/web-migration/07-gobernanza/**", "docs/product/planning/web-migration/06-flujos/flujos.md"],
+      "depends_on": ["le_s10_quality_gate"],
+      "context_profile": "evidence_v1",
+      "scope": {
+        "mission_slice": "Deployment, cutover, rollback",
+        "writes": ["web/deploy/**", "docs/product/planning/web-migration/07-gobernanza/corte/**"],
+        "inputs": ["gate0_evidence"],
+        "outputs": ["cutover_record"]
+      },
+      "execution_policy": { "max_attempts": 1, "timeout_seconds": 14400, "idempotency_key": "easyfab-web-001:s11" }
+    }
+  ],
+  "execution_order": [
+    "le_s00_governance",
+    "le_s01_scaffold",
+    "le_s02_data_model",
+    "le_s04_ui_shell",
+    "le_s03_auth",
+    "le_s05_core_domain",
+    "le_s06_results_domain",
+    "le_s07_reporting",
+    "le_s09_migrator",
+    "le_s08_feature_pages",
+    "le_s10_quality_gate",
+    "le_s11_cutover"
+  ],
+  "evaluation_brief": {
+    "objective": "Verify the EasyFAB Web release against the mission Definition of Done and acceptance cases before production cutover",
+    "checks": [
+      { "check_id": "AC-01", "dod_item": "REQ-03", "method": "vitest integration with two concurrent sessions against test PostgreSQL", "pass_condition": "isolated sessions; engineer 403 and supervisor 200 on project creation", "required_evidence": ["web/tests/e2e/multiuser report"] },
+      { "check_id": "AC-02", "dod_item": "REQ-02", "method": "vitest integration: reset/deactivate then reuse old JWT", "pass_condition": "401 on next protected request", "required_evidence": ["web/tests/auth revocation report"] },
+      { "check_id": "AC-03", "dod_item": "REQ-03", "method": "vitest integration with mustChangePassword session", "pass_condition": "403 on business routes; change-password and signOut allowed", "required_evidence": ["web/tests/auth restricted session report"] },
+      { "check_id": "AC-04", "dod_item": "REQ-05", "method": "multipart upload and stream download integration test", "pass_condition": "sha256 matches; nosniff header; 401 without session; 403 without scope permission", "required_evidence": ["web/tests/core attachments report"] },
+      { "check_id": "AC-05", "dod_item": "REQ-06", "method": "export test on host without Excel; open output with exceljs reader", "pass_condition": "200 with valid xlsx; no child process spawned", "required_evidence": ["web/tests/reporting report"] },
+      { "check_id": "AC-06", "dod_item": "REQ-04", "method": "route inventory and negative tests for path parameters", "pass_condition": "no endpoint accepts filesystem paths", "required_evidence": ["route inventory", "security audit section"] },
+      { "check_id": "AC-07", "dod_item": "REQ-07", "method": "parallel writes on same activity/revision", "pass_condition": "one success, one 409; no lost update", "required_evidence": ["web/tests/core and web/tests/results concurrency report"] },
+      { "check_id": "AC-08", "dod_item": "REQ-08", "method": "migrator on synthetic layout-2 + project-results fixture, run twice", "pass_condition": "100% counts and hashes; original password login works; second run no-op", "required_evidence": ["migration_parity_report"] },
+      { "check_id": "AC-09", "dod_item": "REQ-01", "method": "next build plus dependency scan", "pass_condition": "zero @tauri-apps, winreg, explorer.exe, powershell references in web/", "required_evidence": ["build log", "dependency scan"] },
+      { "check_id": "AC-10", "dod_item": "REQ-09", "method": "document review", "pass_condition": "invariants, workspace and auth docs describe Web-only architecture and link ADR-001", "required_evidence": ["docs diff"] },
+      { "check_id": "AC-11", "dod_item": "REQ-10", "method": "visual review per route and role versus mockup", "pass_condition": "all routes match layout, role visibility and ES/EN", "required_evidence": ["screenshots per route/role"] },
+      { "check_id": "AC-12", "dod_item": "REQ-10", "method": "ergonomic mitigation checks (409 banner, 401 notice, closure disabled reason)", "pass_condition": "all mitigations present and keyboard operable", "required_evidence": ["ergonomics checklist"] }
+    ],
+    "pass_condition": "all critical checks AC-01..AC-09 pass with evidence; AC-10..AC-12 pass or have approved IMP items",
+    "failure_feedback_route": "DS"
+  }
+}

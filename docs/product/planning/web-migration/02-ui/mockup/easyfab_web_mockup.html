@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EasyFAB Web — Mockup Interactivo (Next.js + Tailwind + PostgreSQL)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .kmx-accent-border { border-color: #69be28; }
+    .kmx-lime-bg { background-color: #69be28; color: #0b0f0a; }
+    .kmx-lime-bg:hover { background-color: #5ba722; }
+    .kmx-lime-text { color: #69be28; }
+    .kmx-left-bar { border-left: 4px solid #69be28; }
+    .kmx-top-bar { border-top: 3px solid var(--foreground); }
+    .blueprint-outline { outline: 2px dashed #69be28; outline-offset: 2px; position: relative; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .gantt-bar-active { background: #15803d; }
+    .gantt-bar-done { background: #0f766e; }
+    .gantt-bar-hold { background: #b45309; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Simulator Control Strip (Mockup Alignment Bar) -->
+  <div class="bg-[var(--sidebar)] border-b border-[var(--border)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="px-2 py-0.5 rounded-sm font-bold uppercase tracking-wider kmx-lime-bg">Mockup Interactivo</span>
+      <span class="text-[var(--muted-foreground)] hidden sm:inline">Next.js App Router · NextAuth v5 · Prisma · PostgreSQL</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-1.5 text-[var(--muted-foreground)]">
+        <span id="lbl-role">Rol:</span>
+        <select id="roleSelect" class="bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] rounded-sm px-2 py-1 text-xs font-semibold">
+          <option value="supervisor">Supervisor (J. Martínez)</option>
+          <option value="engineer">Engineer (A. Santacruz)</option>
+          <option value="admin">Admin (C. López)</option>
+        </select>
+      </label>
+      <button id="blueprintToggle" type="button" class="px-2.5 py-1 rounded-sm border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-semibold hover:border-[#69be28] transition">
+        Inspector de Módulos: OFF
+      </button>
+      <button id="langToggle" type="button" class="px-2 py-1 rounded-sm border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-bold uppercase hover:border-[#69be28]">
+        ES
+      </button>
+    </div>
+  </div>
+
+  <!-- Simulated Browser URL Bar -->
+  <div class="bg-[var(--card)] border-b border-[var(--border)] px-3 py-1.5 flex items-center gap-2 text-xs">
+    <div class="flex items-center gap-1.5">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#ed1c24]/80 inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]/80 inline-block"></span>
+      <span class="w-2.5 h-2.5 rounded-full bg-[#69be28]/80 inline-block"></span>
+    </div>
+    <div class="flex-1 bg-[var(--background)] border border-[var(--border)] rounded-sm px-2.5 py-1 font-mono text-xs text-[var(--muted-foreground)] truncate">
+      https://easyfab.kmm.internal<span id="urlPath" class="text-[var(--foreground)] font-semibold">/</span>
+    </div>
+    <span class="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] text-[var(--muted-foreground)]">
+      <span class="w-2 h-2 rounded-full bg-[#69be28]"></span>
+      PostgreSQL · Prisma · NextAuth v5
+    </span>
+  </div>
+
+  <!-- Main App Shell (TopNav + Sidebar + Content) -->
+  <div id="appFrame" class="flex-1 flex flex-col min-w-0">
+
+    <!-- TopNav (Kawasaki 10.FAB) -->
+    <header id="topNav" class="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-2 border-b-2 kmx-accent-border bg-[#111111] px-4 py-2 text-white">
+      <button id="mobileMenuBtn" type="button" class="lg:hidden px-2 py-1 border border-[#27272a] rounded-sm text-xs font-bold hover:border-[#69be28]">
+        ☰
+      </button>
+      <div class="flex items-center gap-2.5">
+        <div class="px-2 py-0.5 bg-[#69be28] text-black font-black text-xs tracking-widest uppercase rounded-sm">KMM</div>
+        <div class="h-5 w-px bg-[#27272a]"></div>
+        <span class="text-sm font-extrabold uppercase tracking-wider">Easy<span class="kmx-lime-text">FAB</span></span>
+        <span class="hidden sm:inline text-xs text-neutral-400 border-l border-[#27272a] pl-3" id="topNavTitle">Reporte Semanal</span>
+      </div>
+      <div class="ml-auto flex items-center gap-3">
+        <span class="hidden md:inline text-xs text-neutral-400 tabular-nums">10.FAB · Intranet</span>
+        <div class="text-right leading-tight border-l border-[#27272a] pl-3">
+          <div id="userNameDisplay" class="text-xs font-bold text-white">J. Martínez</div>
+          <div id="userRoleDisplay" class="text-xs text-[#69be28] uppercase tracking-wide font-semibold">Supervisor</div>
+        </div>
+        <button id="logoutBtn" type="button" class="px-2.5 py-1 rounded-sm border border-[#27272a] text-xs font-semibold text-neutral-200 hover:border-[#69be28] hover:text-[#69be28]">
+          Salir
+        </button>
+      </div>
+    </header>
+
+    <!-- Blueprint Banner (Visible when Inspector ON) -->
+    <div id="blueprintBar" class="hidden bg-[#69be28]/10 border-b border-[#69be28]/40 px-4 py-2 text-xs flex flex-wrap items-center gap-x-4 gap-y-1">
+      <span class="font-bold kmx-lime-text uppercase">Inspector Next.js:</span>
+      <span><strong>Layout:</strong> <code id="bpLayout" class="font-mono">app/(app)/layout.tsx</code></span>
+      <span><strong>Página:</strong> <code id="bpPage" class="font-mono">app/(app)/page.tsx</code></span>
+      <span><strong>Componentes:</strong> <code id="bpComponents" class="font-mono">TopNav, AppSidebar, WeeklyReport</code></span>
+      <span><strong>API:</strong> <code id="bpApi" class="font-mono">GET /api/v1/reports/weekly/snapshot</code></span>
+    </div>
+
+    <!-- Body Grid -->
+    <div class="flex-1 flex min-w-0 relative">
+      <!-- AppSidebar -->
+      <aside id="sidebar" class="w-56 shrink-0 bg-[var(--sidebar)] border-r border-[var(--border)] hidden lg:flex flex-col justify-between p-3">
+        <nav class="space-y-1" id="navLinks"></nav>
+        <div class="pt-3 border-t border-[var(--border)] text-xs text-[var(--muted-foreground)] space-y-1">
+          <div class="font-semibold text-[var(--foreground)]">10.FAB Fabrication</div>
+          <div>Web-only · Sin OneDrive</div>
+          <button type="button" onclick="navigate('/login')" class="text-xs underline hover:text-[var(--foreground)] pt-1 block">
+            Ver pantalla /login →
+          </button>
+        </div>
+      </aside>
+
+      <!-- Mobile Drawer -->
+      <div id="mobileDrawer" class="hidden fixed inset-0 z-40 bg-black/50 lg:hidden">
+        <div class="w-64 h-full bg-[var(--sidebar)] border-r border-[var(--border)] p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between pb-3 mb-3 border-b border-[var(--border)]">
+              <span class="font-extrabold text-sm">Easy<span class="kmx-lime-text">FAB</span></span>
+              <button type="button" id="closeDrawerBtn" class="px-2 py-0.5 text-xs border border-[var(--border)] rounded-sm">✕</button>
+            </div>
+            <nav class="space-y-1" id="mobileNavLinks"></nav>
+          </div>
+          <button type="button" onclick="navigate('/login'); toggleDrawer(false);" class="text-xs underline text-left text-[var(--muted-foreground)]">
+            Ver pantalla /login →
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Route View -->
+      <main id="mainContent" class="flex-1 p-4 md:p-6 min-w-0 overflow-x-auto"></main>
+    </div>
+  </div>
+
+  <!-- Modal Container -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-sm w-full max-w-xl shadow-xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--border)]">
+        <h3 id="modalTitle" class="font-bold text-sm">Modal</h3>
+        <button type="button" onclick="closeModal()" class="px-2 py-0.5 border border-[var(--border)] rounded-sm text-xs hover:border-[#69be28]">✕</button>
+      </div>
+      <div id="modalBody" class="p-4 text-xs space-y-3 max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-4 py-3 border-t border-[var(--border)] flex justify-end gap-2 bg-[var(--background)]">
+        <button type="button" onclick="closeModal()" class="px-3 py-1.5 border border-[var(--border)] rounded-sm text-xs font-semibold">Cancelar</button>
+        <button type="button" id="modalConfirmBtn" onclick="closeModal()" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      route: '/',
+      role: 'supervisor',
+      lang: 'es',
+      blueprint: false,
+      projectTab: 'dod',
+      loginMode: 'normal', // normal | change_pw
+    };
+
+    const USERS = {
+      supervisor: { id: 'jmartinez', name: 'J. Martínez', roleLabel: { es: 'Supervisor', en: 'Supervisor' } },
+      engineer: { id: 'asantacruz', name: 'A. Santacruz', roleLabel: { es: 'Ingeniero', en: 'Engineer' } },
+      admin: { id: 'clopez', name: 'C. López', roleLabel: { es: 'Administrador', en: 'Administrator' } },
+    };
+
+    const ROUTES = [
+      { path: '/', icon: '📊', label: { es: 'Reporte Semanal', en: 'Weekly Report' }, roles: ['supervisor', 'engineer', 'admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/page.tsx', comps: 'TopNav, AppSidebar, WeeklyReport', api: 'GET /api/v1/reports/weekly/snapshot · POST /export' } },
+      { path: '/projects', icon: '📅', label: { es: 'Proyectos & Gantt', en: 'Projects & Gantt' }, roles: ['supervisor', 'engineer', 'admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/projects/page.tsx', comps: 'Projects, ProjectTimeline, GanttTooltip', api: 'GET/POST /api/v1/projects · PATCH /reorder' } },
+      { path: '/projects/PRJ-104', icon: '🎯', label: { es: 'Detalle DoD (PRJ-104)', en: 'DoD Detail (PRJ-104)' }, roles: ['supervisor', 'engineer', 'admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/projects/[id]/page.tsx', comps: 'ResultsWork, ResultsWorkGantt, CommitmentEditor, PartsImportModal, EvidenceAttachment', api: 'GET /api/v1/results/[id]/detail · POST /attachments/upload' } },
+      { path: '/incidents', icon: '⚠️', label: { es: 'Incidencias de Línea', en: 'Line Incidents' }, roles: ['supervisor', 'engineer', 'admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/incidents/page.tsx', comps: 'Incidents, StatusBadge', api: 'GET/POST /api/v1/incidents' } },
+      { path: '/settings', icon: '⚙️', label: { es: 'Preferencias y Planta', en: 'Settings & Plant' }, roles: ['supervisor', 'engineer', 'admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/settings/page.tsx', comps: 'Preferences, PlantCatalog (Admin)', api: 'GET/PUT /api/v1/preferences · /api/v1/plant/catalogs' } },
+      { path: '/admin/users', icon: '🛡️', label: { es: 'Directorio Admin', en: 'Admin Directory' }, roles: ['admin'],
+        bp: { layout: 'app/(app)/layout.tsx', page: 'app/(app)/admin/users/page.tsx', comps: 'UserDirectory, NewUserForm, RecoveryForm', api: 'GET/POST /api/v1/users · POST /[id]/reset-password' } },
+    ];
+
+    const t = (es, en) => state.lang === 'es' ? es : en;
+
+    function navigate(path) {
+      if (path === '/admin/users' && state.role !== 'admin') {
+        state.route = '/';
+      } else {
+        state.route = path;
+      }
+      render();
+    }
+
+    function toggleDrawer(show) {
+      document.getElementById('mobileDrawer').classList.toggle('hidden', !show);
+    }
+
+    function openModal(title, bodyHtml, confirmLabel) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalConfirmBtn').textContent = confirmLabel || t('Guardar', 'Save');
+      document.getElementById('modalBackdrop').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modalBackdrop').classList.add('hidden');
+    }
+
+    function renderNav(containerId, closeOnClick) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = ROUTES.filter(r => r.roles.includes(state.role)).map(r => {
+        const active = state.route === r.path;
+        return `
+          <button type="button" onclick="navigate('${r.path}'); ${closeOnClick ? 'toggleDrawer(false);' : ''}"
+            class="w-full text-left px-3 py-2 rounded-sm text-xs flex items-center gap-2 transition ${active ? 'bg-[var(--card)] font-bold kmx-left-bar text-[var(--foreground)] border border-[var(--border)]' : 'text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)]'}">
+            <span>${r.icon}</span>
+            <span class="truncate">${r.label[state.lang]}</span>
+          </button>`;
+      }).join('');
+    }
+
+    function bpClass() {
+      return state.blueprint ? 'blueprint-outline' : '';
+    }
+
+    function renderLogin() {
+      const isChange = state.loginMode === 'change_pw';
+      return `
+        <div class="max-w-md mx-auto my-6 bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-6 space-y-4 ${bpClass()}">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Kawasaki 10.FAB · Web</div>
+              <h2 class="text-lg font-extrabold mt-0.5">Easy<span class="kmx-lime-text">FAB</span> ${isChange ? t('· Cambio Obligatorio', '· Password Update') : t('· Acceso', '· Sign In')}</h2>
+            </div>
+            <span class="px-2 py-0.5 text-xs rounded-sm border border-[var(--border)] bg-[var(--background)] font-mono">PostgreSQL</span>
+          </div>
+
+          <div class="flex gap-2 text-xs">
+            <button type="button" onclick="state.loginMode='normal'; render();" class="px-2.5 py-1 rounded-sm border ${!isChange ? 'kmx-lime-bg font-bold border-transparent' : 'border-[var(--border)]'}">${t('Acceso normal', 'Normal login')}</button>
+            <button type="button" onclick="state.loginMode='change_pw'; render();" class="px-2.5 py-1 rounded-sm border ${isChange ? 'kmx-lime-bg font-bold border-transparent' : 'border-[var(--border)]'}">${t('Temporal (8 chars)', 'Temporary (8 chars)')}</button>
+          </div>
+
+          ${!isChange ? `
+            <div class="space-y-3 text-xs">
+              <div class="space-y-1">
+                <label class="font-semibold block">${t('Usuario EasyFAB', 'EasyFAB User')}</label>
+                <select class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-sm">
+                  <option>J. Martínez (jmartinez · Supervisor)</option>
+                  <option>A. Santacruz (asantacruz · Engineer)</option>
+                  <option>C. López (clopez · Admin)</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold block">${t('Contraseña (8 caracteres)', 'Password (8 characters)')}</label>
+                <input type="password" value="••••••••" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-sm font-mono" />
+              </div>
+              <button type="button" onclick="navigate('/')" class="w-full py-2 rounded-sm font-bold text-xs kmx-lime-bg">
+                ${t('Iniciar sesión segura (Cookie HttpOnly)', 'Sign in securely (HttpOnly Cookie)')}
+              </button>
+              <p class="text-[var(--muted-foreground)] leading-relaxed">
+                ${t('Sin selección de carpeta local ni OneDrive: el servidor valida identidad, Argon2id y firma HMAC directamente contra PostgreSQL.', 'No local folder picker or OneDrive: the server validates identity, Argon2id, and HMAC signature directly against PostgreSQL.')}
+              </p>
+            </div>
+          ` : `
+            <div class="space-y-3 text-xs">
+              <div class="p-2.5 rounded-sm border border-[#f59e0b]/50 bg-[#f59e0b]/10 text-[var(--foreground)]">
+                ${t('Sesión restringida: debes definir una nueva contraseña de exactamente 8 caracteres antes de operar.', 'Restricted session: you must set a new 8-character password before operating.')}
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold block">${t('Nueva contraseña (8 caracteres)', 'New password (8 chars)')}</label>
+                <input type="password" placeholder="8 caracteres" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-sm" />
+              </div>
+              <div class="space-y-1">
+                <label class="font-semibold block">${t('Confirmar contraseña', 'Confirm password')}</label>
+                <input type="password" placeholder="8 caracteres" class="w-full px-3 py-2 bg-[var(--background)] border border-[var(--border)] rounded-sm" />
+              </div>
+              <button type="button" onclick="state.loginMode='normal'; render();" class="w-full py-2 rounded-sm font-bold text-xs kmx-lime-bg">
+                ${t('Guardar y volver a iniciar sesión', 'Save and sign in again')}
+              </button>
+            </div>
+          `}
+        </div>`;
+    }
+
+    function renderWeeklyReport() {
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 kmx-left-bar pl-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">10.FAB · ${t('Consolidado Semanal', 'Weekly Rollup')}</div>
+              <h2 class="text-xl font-extrabold">${t('Reporte Semanal de Ingeniería', 'Engineering Weekly Report')}</h2>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="date" value="2026-12-12" class="px-2.5 py-1.5 text-xs bg-[var(--card)] border border-[var(--border)] rounded-sm" />
+              <button type="button" onclick="openModal('${t('Exportar Reporte Semanal (.xlsx)', 'Export Weekly Report (.xlsx)')}', '<p>${t('El servidor Next.js ejecuta <code>exceljs</code> sobre <code>weekly-template.xlsx</code> con datos frescos de PostgreSQL (sin Excel COM ni PowerShell) y descarga el archivo directamente al navegador.', 'Next.js server runs <code>exceljs</code> over <code>weekly-template.xlsx</code> with live PostgreSQL data (no Excel COM or PowerShell) and streams the download directly to the browser.')}</p><div class=\'p-2 bg-[var(--background)] border border-[var(--border)] font-mono\'>POST /api/v1/reports/weekly/export → 200 OK (easyfab-weekly-2026-W50.xlsx)</div>', '${t('Descargar .xlsx', 'Download .xlsx')}')" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">
+                ⬇ ${t('Exportar .xlsx', 'Export .xlsx')}
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Cards -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 ${bpClass()}">
+            <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-3.5">
+              <div class="text-xs text-[var(--muted-foreground)] font-semibold">${t('Proyectos Activos', 'Active Projects')}</div>
+              <div class="text-2xl font-extrabold tabular-nums mt-1">8</div>
+              <div class="text-xs kmx-lime-text font-semibold mt-1">3 DoD · 5 Standard</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-3.5">
+              <div class="text-xs text-[var(--muted-foreground)] font-semibold">${t('Entregables Aceptados', 'Accepted Deliverables')}</div>
+              <div class="text-2xl font-extrabold tabular-nums mt-1">24 / 31</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">77% ${t('validado por Supervisor', 'Supervisor validated')}</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-3.5">
+              <div class="text-xs text-[var(--muted-foreground)] font-semibold">${t('Incidencias Abiertas', 'Open Incidents')}</div>
+              <div class="text-2xl font-extrabold tabular-nums mt-1 text-[#ed1c24]">2</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">4.5 h ${t('paro acumulado', 'downtime')}</div>
+            </div>
+            <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-3.5">
+              <div class="text-xs text-[var(--muted-foreground)] font-semibold">${t('Horas Registradas (Sem)', 'Logged Hours (Wk)')}</div>
+              <div class="text-2xl font-extrabold tabular-nums mt-1">118.5 h</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-1">4 ${t('cuentas activas', 'active accounts')}</div>
+            </div>
+          </div>
+
+          <!-- Active Projects Snapshot Table -->
+          <div class="bg-[var(--card)] border border-[var(--border)] ${bpClass()}">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex items-center justify-between">
+              <h3 class="font-bold text-sm">${t('Resumen por Proyecto (Fuente: PostgreSQL)', 'Project Summary (Source: PostgreSQL)')}</h3>
+              <button type="button" onclick="navigate('/projects')" class="text-xs font-semibold kmx-lime-text hover:underline">${t('Abrir Cronograma →', 'Open Schedule →')}</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                  <tr>
+                    <th class="px-4 py-2.5">WBS / ${t('Proyecto', 'Project')}</th>
+                    <th class="px-3 py-2.5">${t('Área', 'Area')}</th>
+                    <th class="px-3 py-2.5">${t('Modo', 'Mode')}</th>
+                    <th class="px-3 py-2.5">${t('Estado', 'Status')}</th>
+                    <th class="px-3 py-2.5">${t('Avance', 'Progress')}</th>
+                    <th class="px-3 py-2.5 text-right">${t('Acción', 'Action')}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  <tr class="hover:bg-[var(--background)]">
+                    <td class="px-4 py-2.5 font-semibold">WBS-104 · Punch Press Die Redesign</td>
+                    <td class="px-3 py-2.5">Stamping</td>
+                    <td class="px-3 py-2.5"><span class="px-1.5 py-0.5 rounded-sm bg-[#69be28]/15 kmx-lime-text font-bold">DoD v1</span></td>
+                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full bg-[#15803d]/15 text-[#15803d] font-semibold">In Progress</span></td>
+                    <td class="px-3 py-2.5 tabular-nums font-semibold">72%</td>
+                    <td class="px-3 py-2.5 text-right"><button type="button" onclick="navigate('/projects/PRJ-104')" class="underline font-semibold">${t('Abrir', 'Open')}</button></td>
+                  </tr>
+                  <tr class="hover:bg-[var(--background)]">
+                    <td class="px-4 py-2.5 font-semibold">WBS-108 · Robot Weld Cell #3 Fixture</td>
+                    <td class="px-3 py-2.5">Welding</td>
+                    <td class="px-3 py-2.5"><span class="px-1.5 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] font-semibold">Standard</span></td>
+                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full bg-[#0f766e]/15 text-[#0f766e] font-semibold">Completed</span></td>
+                    <td class="px-3 py-2.5 tabular-nums font-semibold">100%</td>
+                    <td class="px-3 py-2.5 text-right"><button type="button" onclick="navigate('/projects/PRJ-104')" class="underline font-semibold">${t('Abrir', 'Open')}</button></td>
+                  </tr>
+                  <tr class="hover:bg-[var(--background)]">
+                    <td class="px-4 py-2.5 font-semibold">WBS-112 · Laser Cutter Nesting Automation</td>
+                    <td class="px-3 py-2.5">Cutting</td>
+                    <td class="px-3 py-2.5"><span class="px-1.5 py-0.5 rounded-sm bg-[#69be28]/15 kmx-lime-text font-bold">DoD v1</span></td>
+                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full bg-[#b45309]/15 text-[#b45309] font-semibold">On Hold</span></td>
+                    <td class="px-3 py-2.5 tabular-nums font-semibold">40%</td>
+                    <td class="px-3 py-2.5 text-right"><button type="button" onclick="navigate('/projects/PRJ-104')" class="underline font-semibold">${t('Abrir', 'Open')}</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderProjects() {
+      const canCreate = state.role === 'supervisor';
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 kmx-left-bar pl-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">${t('Cronograma Operativo', 'Operational Schedule')}</div>
+              <h2 class="text-xl font-extrabold">${t('Proyectos 10.FAB', '10.FAB Projects')}</h2>
+            </div>
+            <div class="flex items-center gap-2">
+              ${canCreate ? `
+                <button type="button" onclick="openModal('${t('Nuevo Proyecto (Solo Supervisor)', 'New Project (Supervisor Only)')}', '<div class=\'grid grid-cols-2 gap-3\'><div><label class=\'font-semibold block mb-1\'>WBS</label><input class=\'w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-sm\' value=\'WBS-115\'/></div><div><label class=\'font-semibold block mb-1\'>${t('Área', 'Area')}</label><input class=\'w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-sm\' value=\'Stamping\'/></div><div class=\'col-span-2\'><label class=\'font-semibold block mb-1\'>${t('Nombre', 'Name')}</label><input class=\'w-full px-2 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-sm\' placeholder=\'Fixture Upgrade...\'/></div></div>', '${t('Crear Proyecto', 'Create Project')}')" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">
+                  + ${t('Nuevo Proyecto', 'New Project')}
+                </button>
+              ` : `
+                <span class="px-2.5 py-1 rounded-sm border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+                  🔒 ${t('Solo Supervisor crea/reordena proyectos', 'Only Supervisor creates/reorders projects')}
+                </span>
+              `}
+            </div>
+          </div>
+
+          <!-- Gantt Table Mockup -->
+          <div class="bg-[var(--card)] border border-[var(--border)] ${bpClass()}">
+            <div class="px-4 py-2.5 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex border border-[var(--border)] rounded-sm overflow-hidden">
+                <button type="button" class="px-3 py-1 font-bold kmx-lime-bg">${t('Semana', 'Week')}</button>
+                <button type="button" class="px-3 py-1 bg-[var(--background)] text-[var(--muted-foreground)]">${t('Mes', 'Month')}</button>
+              </div>
+              <div class="text-[var(--muted-foreground)] tabular-nums">W50 · Dic 2026</div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs border-collapse whitespace-nowrap">
+                <thead>
+                  <tr class="bg-[#334155] text-white">
+                    <th class="px-3 py-2 text-left border-r border-slate-600 min-w-[210px]">${t('Proyecto', 'Project')}</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600">Prio</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600">Resp.</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600">Est.</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600 bg-[#0f766e]">Lun 7</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600 bg-[#0f766e]">Mar 8</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600 bg-[#0f766e]">Mié 9</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600 bg-[#0f766e]">Jue 10</th>
+                    <th class="px-2 py-2 text-center border-r border-slate-600 bg-[#0f766e]">Vie 11</th>
+                    <th class="px-2 py-2 text-center bg-[#69be28] text-black font-bold">Sáb 12</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  <tr class="hover:bg-[var(--background)]">
+                    <th class="px-3 py-2.5 text-left font-semibold border-r border-[var(--border)]">
+                      <button type="button" onclick="navigate('/projects/PRJ-104')" class="underline hover:text-[#69be28] text-left">WBS-104 · Punch Press Die Redesign</button>
+                    </th>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)] font-bold">1</td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]"><span class="px-1.5 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] font-bold">AS</span></td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]">🟢</td>
+                    <td colspan="4" class="px-1 py-2 border-r border-[var(--border)]"><div onclick="navigate('/projects/PRJ-104')" class="h-3.5 rounded-sm gantt-bar-active cursor-pointer"></div></td>
+                    <td class="px-1 py-2 border-r border-[var(--border)]"></td>
+                    <td class="px-1 py-2 bg-[#69be28]/10"></td>
+                  </tr>
+                  <tr class="hover:bg-[var(--background)]">
+                    <th class="px-3 py-2.5 text-left font-semibold border-r border-[var(--border)]">
+                      <button type="button" onclick="navigate('/projects/PRJ-104')" class="underline hover:text-[#69be28] text-left">WBS-108 · Robot Weld Cell #3</button>
+                    </th>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)] font-bold">2</td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]"><span class="px-1.5 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] font-bold">JM</span></td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]">✅</td>
+                    <td colspan="3" class="px-1 py-2 border-r border-[var(--border)]"><div onclick="navigate('/projects/PRJ-104')" class="h-3.5 rounded-sm gantt-bar-done cursor-pointer"></div></td>
+                    <td class="px-1 py-2 border-r border-[var(--border)]"></td>
+                    <td class="px-1 py-2 border-r border-[var(--border)]"></td>
+                    <td class="px-1 py-2 bg-[#69be28]/10"></td>
+                  </tr>
+                  <tr class="hover:bg-[var(--background)]">
+                    <th class="px-3 py-2.5 text-left font-semibold border-r border-[var(--border)]">
+                      <button type="button" onclick="navigate('/projects/PRJ-104')" class="underline hover:text-[#69be28] text-left">WBS-112 · Laser Nesting Auto</button>
+                    </th>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)] font-bold">3</td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]"><span class="px-1.5 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] font-bold">AS</span></td>
+                    <td class="px-2 py-2 text-center border-r border-[var(--border)]">⏸️</td>
+                    <td class="px-1 py-2 border-r border-[var(--border)]"></td>
+                    <td colspan="4" class="px-1 py-2 border-r border-[var(--border)]"><div onclick="navigate('/projects/PRJ-104')" class="h-3.5 rounded-sm gantt-bar-hold cursor-pointer"></div></td>
+                    <td class="px-1 py-2 bg-[#69be28]/10"></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderProjectDetail() {
+      const isSup = state.role === 'supervisor';
+      const isEng = state.role === 'engineer';
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="kmx-left-bar pl-3">
+              <div class="text-xs text-[var(--muted-foreground)] font-bold uppercase">
+                <button type="button" onclick="navigate('/projects')" class="underline hover:text-[var(--foreground)]">${t('Proyectos', 'Projects')}</button> / WBS-104 · DoD v1
+              </div>
+              <h2 class="text-xl font-extrabold">Punch Press Die Redesign</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${isSup ? `<button type="button" onclick="openModal('${t('Declaración de Cierre (Supervisor)', 'Closure Declaration (Supervisor)')}', '<p>${t('El cierre autoritativo verifica que todos los entregables críticos estén aceptados en PostgreSQL y registra firma del Supervisor.', 'Authoritative closure verifies all critical deliverables are accepted in PostgreSQL and records Supervisor signature.')}</p>', '${t('Firmar Cierre', 'Sign Closure')}')" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">✓ ${t('Validar Cierre DoD', 'Validate DoD Closure')}</button>` : ''}
+              ${isEng || isSup ? `<button type="button" onclick="openModal('${t('Subir Evidencia (Multipart HTTP)', 'Upload Evidence (HTTP Multipart)')}', '<p>${t('Archivo enviado vía <code>POST /api/v1/attachments/upload</code>, verificado con SHA-256 y almacenado en <code>EASYFAB_ATTACHMENTS_DIR</code>.', 'File uploaded via <code>POST /api/v1/attachments/upload</code>, SHA-256 verified and stored in <code>EASYFAB_ATTACHMENTS_DIR</code>.')}</p><input type=\'file\' class=\'w-full text-xs\'/>', '${t('Adjuntar', 'Attach')}')" class="px-3 py-1.5 rounded-sm text-xs font-semibold border border-[var(--border)] bg-[var(--card)] hover:border-[#69be28]">📎 ${t('Adjuntar Evidencia', 'Attach Evidence')}</button>` : ''}
+            </div>
+          </div>
+
+          <!-- Sub-tabs inside /projects/[id] -->
+          <div class="flex gap-1 border-b border-[var(--border)] overflow-x-auto whitespace-nowrap text-xs">
+            <button type="button" onclick="state.projectTab='dod'; render();" class="px-3 py-2 font-bold border-b-2 ${state.projectTab==='dod' ? 'border-[#69be28] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">${t('Actividades & Revisiones DoD', 'DoD Activities & Revisions')}</button>
+            <button type="button" onclick="state.projectTab='parts'; render();" class="px-3 py-2 font-bold border-b-2 ${state.projectTab==='parts' ? 'border-[#69be28] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">${t('Programa de Partes (CSV/Fotos)', 'Parts Schedule (CSV/Photos)')}</button>
+            <button type="button" onclick="state.projectTab='evidence'; render();" class="px-3 py-2 font-bold border-b-2 ${state.projectTab==='evidence' ? 'border-[#69be28] text-[var(--foreground)]' : 'border-transparent text-[var(--muted-foreground)]'}">${t('Evidencias (HTTP Stream)', 'Evidence (HTTP Stream)')}</button>
+          </div>
+
+          ${state.projectTab === 'dod' ? `
+            <div class="grid md:grid-cols-3 gap-4 ${bpClass()}">
+              <div class="md:col-span-2 bg-[var(--card)] border border-[var(--border)] p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-bold text-sm">${t('Actividades Compartidas (Revisiones Inmutables)', 'Shared Activities (Immutable Revisions)')}</h3>
+                  <span class="text-xs text-[var(--muted-foreground)] font-mono">rev: 9f4a2c</span>
+                </div>
+                <div class="space-y-2 text-xs">
+                  <div class="p-3 border border-[var(--border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold">1. ${t('Diseño CAD y simulación de esfuerzo', 'CAD design & stress simulation')}</div>
+                      <div class="text-[var(--muted-foreground)]">Resp: A. Santacruz · Rev #3 · 2 ${t('evidencias', 'attachments')}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full bg-[#0f766e]/15 text-[#0f766e] font-bold">${t('Aceptado', 'Accepted')}</span>
+                    </div>
+                  </div>
+                  <div class="p-3 border border-[var(--border)] bg-[var(--background)] flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="font-bold">2. ${t('Maquinado CNC de matriz superior', 'Upper die CNC machining')}</div>
+                      <div class="text-[var(--muted-foreground)]">Resp: A. Santacruz · Rev #2 · ${t('Pendiente revisión Supervisor', 'Pending Supervisor review')}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#b45309] font-bold">${t('En Revisión', 'In Review')}</span>
+                      ${isSup ? `<button type="button" onclick="openModal('${t('Revisar Entregable', 'Review Deliverable')}', '<p>${t('Aprobar o solicitar revisión sobre Rev #2.', 'Approve or request revision on Rev #2.')}</p>', '${t('Aprobar Rev #2', 'Approve Rev #2')}')" class="px-2 py-1 rounded-sm kmx-lime-bg font-bold">${t('Revisar', 'Review')}</button>` : ''}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-4 space-y-2.5 text-xs">
+                <h3 class="font-bold text-sm">${t('Compromiso DoD', 'DoD Commitment')}</h3>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('Inicio:', 'Start:')}</span><span class="font-mono">2026-11-10</span></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('Meta:', 'Target:')}</span><span class="font-mono">2026-12-22</span></div>
+                <div class="flex justify-between"><span class="text-[var(--muted-foreground)]">${t('Bloqueadores:', 'Blockers:')}</span><span class="font-bold text-[#ed1c24]">1 ${t('activo', 'active')}</span></div>
+                <div class="pt-2 border-t border-[var(--border)] text-[var(--muted-foreground)]">
+                  ${t('Control optimista en PostgreSQL: si dos ingenieros guardan simultáneamente, el servidor resuelve con 409 Conflict sin sobrescribir.', 'Optimistic locking in PostgreSQL: concurrent edits return clean 409 Conflict without data loss.')}
+                </div>
+              </div>
+            </div>
+          ` : state.projectTab === 'parts' ? `
+            <div class="bg-[var(--card)] border border-[var(--border)] p-4 space-y-3 text-xs ${bpClass()}">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-sm">${t('Programa de Partes (parts_schedule)', 'Parts Schedule')}</h3>
+                <div class="flex gap-2">
+                  <button type="button" class="px-2.5 py-1 border border-[var(--border)] rounded-sm font-semibold">⬇ ${t('Plantilla CSV', 'CSV Template')}</button>
+                  <button type="button" class="px-2.5 py-1 rounded-sm font-bold kmx-lime-bg">⬆ ${t('Importar CSV/JSON', 'Import CSV/JSON')}</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                    <tr><th class="p-2">Part #</th><th class="p-2">${t('Descripción', 'Description')}</th><th class="p-2">Qty</th><th class="p-2">${t('Foto', 'Photo')}</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-[var(--border)]">
+                    <tr><td class="p-2 font-mono font-bold">KMX-4410-A</td><td class="p-2">Upper Punch Insert D2</td><td class="p-2 tabular-nums">4</td><td class="p-2"><span class="kmx-lime-text underline cursor-pointer">preview.jpg (HTTP)</span></td></tr>
+                    <tr><td class="p-2 font-mono font-bold">KMX-4412-B</td><td class="p-2">Guide Pillar Ø32mm</td><td class="p-2 tabular-nums">8</td><td class="p-2"><span class="kmx-lime-text underline cursor-pointer">pillar.png (HTTP)</span></td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ` : `
+            <div class="bg-[var(--card)] border border-[var(--border)] p-4 space-y-2 text-xs ${bpClass()}">
+              <h3 class="font-bold text-sm">${t('Evidencias Adjuntas (Descarga segura sin explorer.exe)', 'Attached Evidence (Secure HTTP download)')}</h3>
+              <div class="p-3 border border-[var(--border)] bg-[var(--background)] flex items-center justify-between">
+                <div>
+                  <div class="font-bold">FEA_Stress_Report_Rev3.pdf</div>
+                  <div class="text-[var(--muted-foreground)] font-mono">sha256: 8a31f9...c412 · 1.8 MB · X-Content-Type-Options: nosniff</div>
+                </div>
+                <button type="button" class="px-2.5 py-1 rounded-sm border border-[var(--border)] font-semibold hover:border-[#69be28]">⬇ ${t('Ver / Descargar', 'View / Download')}</button>
+              </div>
+            </div>
+          `}
+        </div>`;
+    }
+
+    function renderIncidents() {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 kmx-left-bar pl-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Append-Only · PostgreSQL</div>
+              <h2 class="text-xl font-extrabold">${t('Incidencias de Línea 10.FAB', '10.FAB Line Incidents')}</h2>
+            </div>
+            <button type="button" onclick="openModal('${t('Registrar Incidencia', 'Log Incident')}', '<p>${t('Inserta evento inmutable en <code>incident_events</code> con <code>request_id</code> idempotente.', 'Inserts immutable event into <code>incident_events</code> with idempotent <code>request_id</code>.')}</p>', '${t('Guardar Incidencia', 'Save Incident')}')" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">
+              + ${t('Nueva Incidencia', 'New Incident')}
+            </button>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] overflow-x-auto ${bpClass()}">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <tr><th class="p-3">Part #</th><th class="p-3">${t('Estación / Máquina', 'Station / Machine')}</th><th class="p-3">${t('Paro (h)', 'Downtime')}</th><th class="p-3">Scrap</th><th class="p-3">${t('Estado', 'Status')}</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                <tr><td class="p-3 font-mono font-bold">PN-88210</td><td class="p-3">Press Line #2</td><td class="p-3 tabular-nums">3.0</td><td class="p-3 tabular-nums">12</td><td class="p-3"><span class="px-2 py-0.5 rounded-full bg-[#ed1c24]/15 text-[#ed1c24] font-bold">Open</span></td></tr>
+                <tr><td class="p-3 font-mono font-bold">PN-77104</td><td class="p-3">Weld Cell #1</td><td class="p-3 tabular-nums">1.5</td><td class="p-3 tabular-nums">4</td><td class="p-3"><span class="px-2 py-0.5 rounded-full bg-[#f59e0b]/15 text-[#b45309] font-bold">Contained</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function renderSettings() {
+      const isAdmin = state.role === 'admin';
+      return `
+        <div class="grid md:grid-cols-2 gap-4 ${bpClass()}">
+          <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-4 space-y-3 text-xs">
+            <h3 class="font-bold text-sm">${t('Preferencias Personales (Guardadas en PostgreSQL)', 'User Preferences (Saved in PostgreSQL)')}</h3>
+            <p class="text-[var(--muted-foreground)]">${t('Tus preferencias te siguen automáticamente en cualquier navegador corporativo.', 'Your preferences follow you across any corporate browser.')}</p>
+            <div class="space-y-2">
+              <label class="block font-semibold">${t('Idioma predeterminado', 'Default language')}</label>
+              <select class="w-full px-2.5 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-sm">
+                <option>Español (ES)</option><option>English (EN)</option>
+              </select>
+              <label class="block font-semibold pt-1">${t('Escala de interfaz', 'UI Scale')}</label>
+              <select class="w-full px-2.5 py-1.5 bg-[var(--background)] border border-[var(--border)] rounded-sm">
+                <option>Standard (100%)</option><option>Large (118%)</option>
+              </select>
+            </div>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] kmx-top-bar p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm">${t('Catálogos de Planta', 'Plant Catalogs')}</h3>
+              <span class="px-2 py-0.5 rounded-sm bg-[var(--background)] border border-[var(--border)] font-semibold">${isAdmin ? t('Editable (Admin)', 'Editable (Admin)') : t('Solo lectura', 'Read-only')}</span>
+            </div>
+            <div class="space-y-1.5">
+              <div class="p-2 bg-[var(--background)] border border-[var(--border)] flex justify-between"><span>${t('Líneas de producción', 'Production lines')}</span><span class="font-bold">4 activas</span></div>
+              <div class="p-2 bg-[var(--background)] border border-[var(--border)] flex justify-between"><span>${t('Máquinas / Estaciones', 'Machines / Stations')}</span><span class="font-bold">12 activas</span></div>
+              <div class="p-2 bg-[var(--background)] border border-[var(--border)] flex justify-between"><span>${t('Tipos de falla', 'Failure types')}</span><span class="font-bold">9 activos</span></div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderAdminUsers() {
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 kmx-left-bar pl-3">
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">RBAC · ${t('Solo Administrador', 'Admin Only')}</div>
+              <h2 class="text-xl font-extrabold">${t('Directorio de Usuarios EasyFAB', 'EasyFAB User Directory')}</h2>
+            </div>
+            <button type="button" onclick="openModal('${t('Alta de Usuario', 'Create User')}', '<p>${t('Genera contraseña temporal de 8 caracteres válida por 24 horas y firma HMAC de rol en PostgreSQL.', 'Generates 8-character temporary password valid for 24h and HMAC role signature in PostgreSQL.')}</p>', '${t('Crear Usuario', 'Create User')}')" class="px-3 py-1.5 rounded-sm text-xs font-bold kmx-lime-bg">
+              + ${t('Nuevo Usuario', 'New User')}
+            </button>
+          </div>
+          <div class="bg-[var(--card)] border border-[var(--border)] overflow-x-auto ${bpClass()}">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <tr><th class="p-3">ID</th><th class="p-3">${t('Nombre', 'Name')}</th><th class="p-3">${t('Rol', 'Role')}</th><th class="p-3">${t('Estado', 'Status')}</th><th class="p-3 text-right">${t('Acciones', 'Actions')}</th></tr>
+              </thead>
+              <tbody class="divide-y divide-[var(--border)]">
+                <tr><td class="p-3 font-mono">clopez</td><td class="p-3 font-semibold">C. López</td><td class="p-3">Admin</td><td class="p-3 text-[#15803d] font-bold">Active</td><td class="p-3 text-right text-[var(--muted-foreground)]">${t('Protegido', 'Protected')}</td></tr>
+                <tr><td class="p-3 font-mono">jmartinez</td><td class="p-3 font-semibold">J. Martínez</td><td class="p-3">Supervisor</td><td class="p-3 text-[#15803d] font-bold">Active</td><td class="p-3 text-right"><button type="button" onclick="openModal('${t('Emitir Temporal (24h)', 'Issue Temporary (24h)')}', '<p>${t('Revoca sesiones activas inmediatamente incrementando <code>credential_revision</code> en PostgreSQL.', 'Immediately revokes active sessions by incrementing <code>credential_revision</code> in PostgreSQL.')}</p>', '${t('Emitir Temporal', 'Issue Temp')}')" class="underline font-semibold mr-3">${t('Reset PIN', 'Reset PIN')}</button><button type="button" class="underline text-[#ed1c24]">${t('Desactivar', 'Deactivate')}</button></td></tr>
+                <tr><td class="p-3 font-mono">asantacruz</td><td class="p-3 font-semibold">A. Santacruz</td><td class="p-3">Engineer</td><td class="p-3 text-[#15803d] font-bold">Active</td><td class="p-3 text-right"><button type="button" class="underline font-semibold mr-3">${t('Reset PIN', 'Reset PIN')}</button><button type="button" class="underline text-[#ed1c24]">${t('Desactivar', 'Deactivate')}</button></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function render() {
+      const isLogin = state.route === '/login';
+      const user = USERS[state.role];
+
+      document.getElementById('urlPath').textContent = state.route;
+      document.getElementById('topNav').classList.toggle('hidden', isLogin);
+      document.getElementById('sidebar').classList.toggle('lg:flex', !isLogin);
+      document.getElementById('sidebar').classList.toggle('hidden', true);
+      if (!isLogin) document.getElementById('sidebar').classList.add('lg:flex');
+
+      document.getElementById('userNameDisplay').textContent = user.name;
+      document.getElementById('userRoleDisplay').textContent = user.roleLabel[state.lang];
+      document.getElementById('langToggle').textContent = state.lang.toUpperCase();
+      document.getElementById('logoutBtn').textContent = t('Salir', 'Log out');
+      document.getElementById('blueprintToggle').textContent = `${t('Inspector de Módulos', 'Module Inspector')}: ${state.blueprint ? 'ON' : 'OFF'}`;
+      document.getElementById('blueprintToggle').classList.toggle('kmx-lime-bg', state.blueprint);
+
+      const routeMeta = ROUTES.find(r => r.path === state.route) || {
+        label: { es: 'Acceso Corporativo', en: 'Corporate Login' },
+        bp: { layout: 'app/(auth)/layout.tsx', page: 'app/(auth)/login/page.tsx', comps: 'Login, InitialAdminForm, PasswordChangeForm', api: 'NextAuth /api/auth/[...nextauth] · POST /api/v1/auth/change-password' }
+      };
+      document.getElementById('topNavTitle').textContent = routeMeta.label[state.lang];
+
+      const bpBar = document.getElementById('blueprintBar');
+      bpBar.classList.toggle('hidden', !state.blueprint);
+      document.getElementById('bpLayout').textContent = routeMeta.bp.layout;
+      document.getElementById('bpPage').textContent = routeMeta.bp.page;
+      document.getElementById('bpComponents').textContent = routeMeta.bp.comps;
+      document.getElementById('bpApi').textContent = routeMeta.bp.api;
+
+      renderNav('navLinks', false);
+      renderNav('mobileNavLinks', true);
+
+      const main = document.getElementById('mainContent');
+      if (state.route === '/login') main.innerHTML = renderLogin();
+      else if (state.route === '/') main.innerHTML = renderWeeklyReport();
+      else if (state.route === '/projects') main.innerHTML = renderProjects();
+      else if (state.route === '/projects/PRJ-104') main.innerHTML = renderProjectDetail();
+      else if (state.route === '/incidents') main.innerHTML = renderIncidents();
+      else if (state.route === '/settings') main.innerHTML = renderSettings();
+      else if (state.route === '/admin/users') main.innerHTML = renderAdminUsers();
+    }
+
+    document.getElementById('roleSelect').addEventListener('change', (e) => {
+      state.role = e.target.value;
+      if (state.route === '/admin/users' && state.role !== 'admin') state.route = '/';
+      render();
+    });
+    document.getElementById('langToggle').addEventListener('click', () => {
+      state.lang = state.lang === 'es' ? 'en' : 'es';
+      render();
+    });
+    document.getElementById('blueprintToggle').addEventListener('click', () => {
+      state.blueprint = !state.blueprint;
+      render();
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => navigate('/login'));
+    document.getElementById('mobileMenuBtn').addEventListener('click', () => toggleDrawer(true));
+    document.getElementById('closeDrawerBtn').addEventListener('click', () => toggleDrawer(false));
+
+    render();
+  </script>
+</body>
+</html>

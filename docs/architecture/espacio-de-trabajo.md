@@ -2,6 +2,8 @@
 
 Documento canónico de espacios e instanciación. Fecha: 2026-10-28.
 
+> **Transición Web-only (2026-12-12 — [ADR-001](../product/planning/web-migration/07-gobernanza/adr/ADR-001-web-only.md)):** En la versión Web (`web/`), el navegador **no** selecciona carpetas ni usa OneDrive ni `%LOCALAPPDATA%/EasyFAB`. El servidor lee `DATABASE_URL` (PostgreSQL) y `EASYFAB_ATTACHMENTS_DIR` desde variables de entorno. El layout `easy-fab/data` descrito abajo permanece vigente para la app de escritorio hasta el corte `S11` y sirve como fuente de solo lectura para `migrate-json-to-pg`.
+
 PLAN-013: espacios nuevos usan `workspace.json.profile_layout_version=2`.
 Si el campo falta, el contrato lo define como legacy 1; un manifiesto faltante,
 inválido, desconocido o con maintenance=true bloquea acceso. No inferir versión de

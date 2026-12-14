@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: easyfab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: easyfab
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: easyfab
+    volumes:
+      - easyfab_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U easyfab -d easyfab"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: easyfab-web
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://easyfab:${POSTGRES_PASSWORD}@postgres:5432/easyfab?schema=public
+      AUTH_SECRET: ${AUTH_SECRET:?Definir AUTH_SECRET (>=32 chars)}
+      EASYFAB_ATTACHMENTS_DIR: /data/attachments
+      EASYFAB_ALLOWED_ORIGIN: ${EASYFAB_ALLOWED_ORIGIN:-https://easyfab.kmm.internal}
+    ports:
+      - "3000:3000"
+    volumes:
+      - ${EASYFAB_HOST_ATTACHMENTS_DIR:-./attachments}:/data/attachments
+
+volumes:
+  easyfab_pgdata:

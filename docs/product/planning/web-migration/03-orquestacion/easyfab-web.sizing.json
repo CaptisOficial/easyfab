@@ -1,0 +1,17 @@
+{
+  "mission_id": "easyfab-web-001",
+  "mutable_write_surfaces": 12,
+  "dependency_count": 18,
+  "independent_workstreams": 3,
+  "expected_artifacts": 40,
+  "context_pressure": "high",
+  "risk_flags": ["security_sensitive", "external_irreversible_action", "context_saturation_risk", "deep_iteration_chain"],
+  "requires_independent_evaluation": true,
+  "rationale": [
+    "Ports ~7,500 LOC of Rust domain logic (auth crypto, RBAC, immutable DoD revisions) to TypeScript; parity must be proven against the existing ~3,500 LOC Rust test suite.",
+    "Authentication, session revocation, password hashing and HMAC signatures are security sensitive.",
+    "Production cutover migrates the operational source of truth from easy-fab/data JSON to PostgreSQL and retires the desktop app (irreversible without explicit rollback).",
+    "results_store.rs (2,552 LOC) and parts_schedule.rs (1,558 LOC) exceed a single clean context window and require phased continuation epochs.",
+    "UI shell, core API and reporting are independent workstreams with disjoint write surfaces."
+  ]
+}

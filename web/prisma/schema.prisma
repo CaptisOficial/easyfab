@@ -1,0 +1,537 @@
+// EasyFAB Web — Esquema Prisma / PostgreSQL
+// Fuente de verdad de datos: cubre 100% de contracts/v1/*.schema.json
+// Sin columnas roleSignature/credentialSignature: la revocación de sesión usa credentialRevision.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// Enums (alineados a contracts/v1/)
+// ============================================================================
+
+enum Role {
+  admin
+  supervisor
+  engineer
+}
+
+enum UserStatus {
+  active
+  inactive
+}
+
+enum ThemePreference {
+  light
+  dark
+  system
+}
+
+enum UiScale {
+  standard
+  large
+}
+
+enum LanguagePreference {
+  es
+  en
+}
+
+enum ProjectStatus {
+  NotStarted @map("Not Started")
+  InProgress @map("In Progress")
+  Completed
+  OnHold     @map("On Hold")
+}
+
+enum ActivityStatus {
+  NotStarted @map("Not Started")
+  InProgress @map("In Progress")
+  Completed
+  AtRisk     @map("At Risk")
+}
+
+enum AttachmentScope {
+  activity
+  results_evidence
+  part_photo
+}
+
+enum IncidentKind {
+  general_issue
+  line_issue
+}
+
+enum ResultsActivityStatus {
+  not_started
+  in_progress
+  done
+}
+
+enum ResultsReviewStatus {
+  preparing
+  submitted
+  returned
+  accepted
+  withdrawn
+}
+
+enum ResultsAction {
+  activate
+  migrate
+  change_commitment
+  save_activity
+  request_activity_revision
+  attach
+  report
+  attend
+  resolve_blocker
+  submit
+  withdraw
+  accept
+  return
+  revise
+  close
+  reopen
+  import_parts_schedule
+  resolve
+}
+
+// ============================================================================
+// Usuarios, autenticación y preferencias (team, auth, user_preferences)
+// ============================================================================
+
+model User {
+  id                 String     @id // ID EasyFAB (preserva mayúsculas)
+  idLower            String     @unique
+  name               String
+  role               Role
+  area               String     @default("10.FAB")
+  status             UserStatus @default(active)
+  passwordHash       String // Argon2id (temporal o definitiva)
+  mustChangePassword Boolean    @default(true)
+  credentialRevision String     @db.VarChar(64) // hex 64 (revocación inmediata)
+  temporaryExpiresAt DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  projects          ProjectEngineer[]
+  preferences       UserPreference?
+  activities        Activity[]                @relation("ActivityOwner")
+  reviewsGiven      ActivityReview[]          @relation("ActivityReviewSupervisor")
+  reviewsOwned      ActivityReview[]          @relation("ActivityReviewOwner")
+  attachments       Attachment[]
+  incidentEvents    IncidentEvent[]
+  resultsActivities ResultsActivityRevision[] @relation("ResultsActivityResponsible")
+
+  @@index([role, status])
+}
+
+model LoginAttempt {
+  id        BigInt   @id @default(autoincrement())
+  userKey   String // idLower
+  ip        String
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userKey, ip, createdAt])
+  @@index([userKey, createdAt])
+}
+
+model UserPreference {
+  userId    String             @id
+  theme     ThemePreference    @default(light)
+  uiScale   UiScale            @default(standard)
+  language  LanguagePreference @default(es)
+  updatedAt DateTime           @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================================
+// Configuración de planta (config_plant.schema.json)
+// ============================================================================
+
+model PlantConfigMeta {
+  id        String   @id @default("singleton")
+  version   Int      @default(1)
+  revision  String   @db.VarChar(64)
+  updatedAt DateTime @updatedAt
+}
+
+model PlantLine {
+  id        String   @id
+  name      String
+  area      String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  metadata  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+model PlantMachine {
+  id        String   @id
+  name      String
+  lineId    String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  metadata  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lineId, active])
+}
+
+model PlantFailureType {
+  id        String   @id
+  name      String
+  category  String?
+  active    Boolean  @default(true)
+  sortOrder Int      @default(0)
+  metadata  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, sortOrder])
+}
+
+// ============================================================================
+// Proyectos, actividades y adjuntos (projects, activity_operations, engineer_tasks)
+// ============================================================================
+
+model Project {
+  id          String        @id
+  wbs         String
+  name        String
+  processArea String
+  startDate   DateTime      @db.Date
+  targetDate  DateTime      @db.Date
+  status      ProjectStatus @default(NotStarted)
+  priority    Int?
+  targetHours Decimal?      @db.Decimal(10, 2)
+  resultsMode Boolean       @default(false) // project_results_version=1
+  revision    String        @db.VarChar(64)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  engineers      ProjectEngineer[]
+  activities     Activity[]
+  reviews        ActivityReview[]
+  resultsProject ResultsProject?
+
+  @@index([status, priority])
+  @@index([processArea])
+}
+
+model ProjectEngineer {
+  projectId String
+  userId    String
+  started   Boolean  @default(false) // started_projects[projectId]
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, userId])
+  @@index([userId])
+}
+
+model Activity {
+  id                  String         @id
+  projectId           String
+  ownerId             String
+  wbs                 String
+  taskTitle           String
+  startDate           DateTime       @db.Date
+  dueDate             DateTime       @db.Date
+  milestoneGate       Int            @default(0) // 0 | 25 | 50 | 75 | 100
+  deliverableEvidence String?
+  status              ActivityStatus @default(NotStarted)
+  atRisk              Boolean        @default(false)
+  supervisorApproved  Boolean        @default(false) // legado informativo; la autoridad es ActivityReview
+  hoursSpent          Decimal?       @db.Decimal(10, 2)
+  revision            String         @db.VarChar(64)
+  revisionId          String?        @db.VarChar(64)
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  project Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner   User             @relation("ActivityOwner", fields: [ownerId], references: [id])
+  reviews ActivityReview[]
+
+  @@index([projectId, ownerId])
+  @@index([ownerId, status])
+}
+
+model ActivityReview {
+  id           String   @id
+  projectId    String
+  ownerId      String
+  activityId   String
+  revision     String   @db.VarChar(64)
+  accepted     Boolean
+  comment      String
+  supervisorId String
+  recordedAt   DateTime @default(now())
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  owner      User     @relation("ActivityReviewOwner", fields: [ownerId], references: [id])
+  activity   Activity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  supervisor User     @relation("ActivityReviewSupervisor", fields: [supervisorId], references: [id])
+
+  @@index([activityId, revision])
+  @@index([projectId, recordedAt])
+}
+
+model Attachment {
+  id           String          @id @default(cuid())
+  sha256       String          @db.VarChar(64)
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  storageKey   String
+  scopeType    AttachmentScope
+  scopeId      String
+  createdById  String
+  createdAt    DateTime        @default(now())
+
+  createdBy User @relation(fields: [createdById], references: [id])
+
+  @@index([scopeType, scopeId])
+  @@index([sha256])
+  @@index([storageKey])
+}
+
+// ============================================================================
+// Incidencias inmutables append-only (issues.schema.json, line_issues.schema.json)
+// ============================================================================
+
+model IncidentEvent {
+  id         String       @id
+  requestId  String       @unique
+  issueId    String
+  kind       IncidentKind @default(general_issue)
+  authorId   String
+  reportedBy String
+  recordedAt DateTime     @default(now())
+  payload    Json // Issue o LineIssue validado contra contracts/v1/
+
+  author       User                 @relation(fields: [authorId], references: [id])
+  supersedes   IncidentSupersedes[] @relation("SupersedingEvent")
+  supersededBy IncidentSupersedes[] @relation("SupersededEvent")
+
+  @@index([issueId, recordedAt])
+  @@index([kind, issueId])
+}
+
+model IncidentSupersedes {
+  eventId           String
+  supersededEventId String
+
+  event           IncidentEvent @relation("SupersedingEvent", fields: [eventId], references: [id], onDelete: Cascade)
+  supersededEvent IncidentEvent @relation("SupersededEvent", fields: [supersededEventId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, supersededEventId])
+  @@index([supersededEventId])
+}
+
+// ============================================================================
+// Proyectos orientados a resultados (project_results*.schema.json)
+// ============================================================================
+
+model ResultsProject {
+  projectId                    String   @id
+  version                      Int      @default(1)
+  activatedAt                  DateTime @default(now())
+  activatedById                String
+  legacySha256                 String?  @db.VarChar(64)
+  currentCommitmentRevision    String?  @db.VarChar(64)
+  currentClosureRevision       String?  @db.VarChar(64)
+  currentPartsScheduleRevision String?  @db.VarChar(64)
+
+  project                Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  commitments            ResultsCommitment[]
+  revisionParents        ResultsRevisionParent[]
+  activityRevisions      ResultsActivityRevision[]
+  blockers               ResultsBlocker[]
+  reviews                ResultsReview[]
+  closures               ResultsClosure[]
+  partsScheduleSnapshots PartsScheduleSnapshot[]
+}
+
+model ResultsRevisionParent {
+  revision       String @db.VarChar(64)
+  parentRevision String @db.VarChar(64)
+  projectId      String
+  stream         String
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@id([revision, parentRevision])
+  @@index([projectId, stream])
+  @@index([parentRevision])
+}
+
+model ResultsCommitment {
+  revision       String        @id @db.VarChar(64)
+  projectId      String
+  finalOutcome   String
+  scope          String
+  startDate      DateTime      @db.Date
+  targetDate     DateTime      @db.Date
+  engineerIds    String[]
+  deliverables   Json // Deliverable[] con Criteria[]
+  authorId       String
+  authorRole     Role
+  action         ResultsAction
+  comment        String        @default("")
+  baseCommitment String?       @db.VarChar(64)
+  recordedAt     DateTime      @default(now())
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@index([projectId, recordedAt])
+}
+
+model ResultsActivityRevision {
+  revision       String                @id @db.VarChar(64)
+  projectId      String
+  activityId     String
+  deliverableId  String
+  title          String
+  responsibleId  String
+  createdById    String
+  editedById     String
+  forecastStart  DateTime              @db.Date
+  forecastDue    DateTime              @db.Date
+  dependencyIds  String[]
+  status         ResultsActivityStatus @default(not_started)
+  progress       Int                   @default(0) // 0 | 25 | 50 | 75 | 100
+  atRisk         Boolean               @default(false)
+  hoursSpent     Decimal?              @db.Decimal(10, 2)
+  note           String?
+  evidenceIds    String[]
+  evidence       Json // Evidence[] snapshot
+  baseCommitment String?               @db.VarChar(64)
+  action         ResultsAction
+  comment        String                @default("")
+  recordedAt     DateTime              @default(now())
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  responsible    User           @relation("ResultsActivityResponsible", fields: [responsibleId], references: [id])
+
+  @@index([projectId, activityId, recordedAt])
+  @@index([projectId, deliverableId])
+  @@index([responsibleId])
+}
+
+model ResultsBlocker {
+  revision         String        @id @db.VarChar(64)
+  projectId        String
+  blockerId        String
+  activityId       String
+  reportedById     String
+  editedById       String
+  reason           String
+  helpNeeded       String
+  reportedAt       DateTime
+  firstAttentionAt DateTime?
+  resolvedAt       DateTime?
+  resolutionNote   String?
+  baseCommitment   String?       @db.VarChar(64)
+  action           ResultsAction
+  comment          String        @default("")
+  recordedAt       DateTime      @default(now())
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@index([projectId, blockerId, recordedAt])
+  @@index([projectId, activityId])
+}
+
+model ResultsReview {
+  revision           String              @id @db.VarChar(64)
+  projectId          String
+  deliverableId      String
+  commitmentRevision String              @db.VarChar(64)
+  status             ResultsReviewStatus @default(preparing)
+  submission         Json? // Submission | null
+  decision           Json? // Decision | null
+  authorId           String
+  authorRole         Role
+  baseCommitment     String?             @db.VarChar(64)
+  action             ResultsAction
+  comment            String              @default("")
+  recordedAt         DateTime            @default(now())
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@index([projectId, deliverableId, recordedAt])
+  @@index([commitmentRevision])
+}
+
+model ResultsClosure {
+  revision           String        @id @db.VarChar(64)
+  projectId          String
+  closed             Boolean
+  commitmentRevision String        @db.VarChar(64)
+  reviewRevisions    String[]
+  authorId           String
+  authorRole         Role
+  comment            String        @default("")
+  baseCommitment     String?       @db.VarChar(64)
+  action             ResultsAction
+  recordedAt         DateTime      @default(now())
+
+  resultsProject ResultsProject @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@index([projectId, recordedAt])
+}
+
+model PartsScheduleSnapshot {
+  revision             String   @id @db.VarChar(64)
+  projectId            String
+  editedById           String
+  sourceFileName       String
+  sourceSheetName      String?
+  sourceSnapshotDate   DateTime? @db.Date
+  sourceProfile        String
+  stageDefinitions     Json // PartStageDefinition[]
+  attributeDefinitions Json // PartAttributeDefinition[]
+  baseCommitment       String?  @db.VarChar(64)
+  comment              String   @default("")
+  recordedAt           DateTime @default(now())
+
+  resultsProject ResultsProject      @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  items          PartsScheduleItem[]
+
+  @@index([projectId, recordedAt])
+}
+
+model PartsScheduleItem {
+  id               String @id @default(cuid())
+  snapshotRevision String @db.VarChar(64)
+  projectId        String
+  partId           String
+  partNumber       String
+  name             String
+  model            String
+  sourceRow        Int?
+  attributes       Json // PartAttribute[]
+  milestones       Json // PartMilestone[]
+  photo            Json? // PartPhoto | null
+
+  snapshot PartsScheduleSnapshot @relation(fields: [snapshotRevision], references: [revision], onDelete: Cascade)
+
+  @@unique([snapshotRevision, partId])
+  @@index([projectId, partId])
+  @@index([partNumber])
+}

@@ -2,6 +2,8 @@
 
 Política de acceso EasyFAB. Disponibilidad y comprobaciones pendientes: [plan](../product/plan-maestro.md). Evidencia de acceso inicial: [primer acceso](../product/execution/f01/first-access.md).
 
+> **Transición Web-only (2026-12-12 — [ADR-001](../product/planning/web-migration/07-gobernanza/adr/ADR-001-web-only.md)):** En la versión Web (`web/`), las sesiones usan NextAuth.js v5 (`Credentials`, JWT `HttpOnly` con TTL de 10 h) con revalidación en PostgreSQL por petición (`credentialRevision` y `status === "active"`). Se mantiene Argon2id, contraseñas de 8 caracteres, temporales de 24 h, cambio obligatorio y bloqueo de 30 s tras 5 fallos por `(usuario, IP)`. En producción Web se prescinde de `master.key` y firmas HMAC por fila; `master.key` se usa únicamente en el migrador `S09` para verificar los JSON de origen.
+
 La contraseña definitiva y la temporal tienen exactamente **8 caracteres**. Temporal aleatoria sin letras ambiguas, vigencia de 24 horas y cambio obligatorio. No se exige mezcla artificial de símbolos.
 
 ## Máquina de estados

@@ -2,6 +2,8 @@
 
 Restricciones generales del diseño. [Espacio de trabajo](espacio-de-trabajo.md) desarrolla ubicación y layouts; [acceso y cuentas](auth.md) desarrolla identidad, RBAC y confianza.
 
+> **Decisión aprobada (2026-12-12 — [ADR-001](../product/planning/web-migration/07-gobernanza/adr/ADR-001-web-only.md)):** EasyFAB transita a una arquitectura **Web-only on-premise** en la intranet de Kawasaki (`web/`, Next.js App Router + Tailwind v4 + TypeScript + NextAuth v5 + Prisma + PostgreSQL). Durante la construcción (`S00`–`S10`), la app de escritorio Tauri y `easy-fab/data` conservan las reglas siguientes hasta el corte controlado (`S11`). Tras el corte, PostgreSQL y `EASYFAB_ATTACHMENTS_DIR` reemplazan a OneDrive y `%LOCALAPPDATA%/EasyFAB` como única fuente operativa.
+
 ## Ubicación y distribución
 
 - Local-first en la carpeta compartida corporativa seleccionada y validada. La propuesta inicial es `%USERPROFILE%\OneDrive - Kawasaki Motores de México S.A. de C.V\ENGINEERING FILES - 10.FAB\`; no obliga a una ruta fija.

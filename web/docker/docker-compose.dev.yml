@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: easyfab-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: easyfab
+      POSTGRES_PASSWORD: easyfab_dev_password
+      POSTGRES_DB: easyfab
+    ports:
+      - "5432:5432"
+    volumes:
+      - easyfab_pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U easyfab -d easyfab"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  easyfab_pgdata_dev:
